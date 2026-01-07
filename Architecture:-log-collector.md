@@ -42,7 +42,7 @@ This infrastructure includes a centralized logging system based on **Loki** and 
 * All containers must reference Loki using the **internal infrastructure address**:
 
 ```
-20.0.0.0:3100
+20.0.0.254:3100
 ```
 
 * This address is the **only valid Loki endpoint** for containerized components.
