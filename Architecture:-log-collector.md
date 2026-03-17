@@ -46,3 +46,8 @@ This infrastructure includes a centralized logging system based on **Loki** and 
 ```
 
 * This address is the **only valid Loki endpoint** for containerized components.
+
+### log format
+
+smoloki -b http://10.1.0.254:3100 '{"job":"<SMOLOKI_JOB>","level":"<SMOLOKI_LEVEL>","host":"<HOSTNAME>" }' '{"message":"<$SMOLOKI_MESSAGE>"}'
+
