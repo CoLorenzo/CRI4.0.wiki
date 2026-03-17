@@ -49,5 +49,6 @@ This infrastructure includes a centralized logging system based on **Loki** and 
 
 ### log format
 
+```Bash
 smoloki -b http://10.1.0.254:3100 '{"job":"<SMOLOKI_JOB>","level":"<SMOLOKI_LEVEL>","host":"<HOSTNAME>" }' '{"message":"<$SMOLOKI_MESSAGE>"}'
-
+```
