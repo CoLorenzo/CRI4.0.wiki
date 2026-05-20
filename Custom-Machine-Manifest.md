@@ -8,15 +8,19 @@ A **custom machine** in CRI4.0 is defined by two things: a Docker image and a `m
 
 ```json
 {
+  "name": "My Machine",
   "fields": [ ... ],
   "dockerFlags": [ ... ]
 }
 ```
-fileds: Ordered list of configurable parameters rendered as UI controls in the topology editor. Each field is injected as an environment variable into the container.
 
-dockerFlags: Extra flags appended to `docker run` when the container is started. 
+| Key | Type | Required | Description |
+|-----|------|----------|-------------|
+| `name` | `string` | **Yes** | Display name of the machine as it appears inside the platform (template list, topology editor). |
+| `fields` | `Field[]` | No | Ordered list of configurable parameters rendered as UI controls in the topology editor. Each field is injected as an environment variable into the container. |
+| `dockerFlags` | `DockerFlag[]` | No | Extra flags appended to `docker run` when the container is started. |
 
-Both keys are optional — a manifest with only `dockerFlags` and no `fields` is valid, and vice versa.
+`fields` and `dockerFlags` are both optional — a manifest with only `dockerFlags` and no `fields` is valid, and vice versa.
 
 ---
 
@@ -161,6 +165,7 @@ Each object in the `dockerFlags` array appends one flag to `docker run`.
 
 ```json
 {
+  "name": "My Custom Server",
   "fields": [
     {
       "key": "SERVER_HOST",
