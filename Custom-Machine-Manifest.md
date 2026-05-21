@@ -1,6 +1,8 @@
-# Custom Machine Manifest
+# Custom Machine / Custom Attack Manifest
 
-A **custom machine** in CRI4.0 is defined by two things: a Docker image and a `manifest.json` file. The manifest describes the machine's configurable parameters (exposed as environment variables at runtime) and any extra Docker flags to pass when the container is started.
+A **custom machine** or **custom attack** in CRI4.0 is defined by a Docker image and a `manifest.json` file. The manifest declares the image name and the configurable parameters exposed as environment variables at runtime.
+
+The same format applies to both custom machines and custom attacks.
 
 ---
 
@@ -8,31 +10,39 @@ A **custom machine** in CRI4.0 is defined by two things: a Docker image and a `m
 
 ```json
 {
-  "name": "My Machine",
-  "fields": [ ... ],
+  "image_name": "myimage:tag",
+  "fields": { ... },
   "dockerFlags": [ ... ]
 }
 ```
 
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
-| `name` | `string` | **Yes** | Display name of the machine as it appears inside the platform (template list, topology editor). |
-| `fields` | `Field[]` | No | Ordered list of configurable parameters rendered as UI controls in the topology editor. Each field is injected as an environment variable into the container. |
+| `image_name` | `string` | **Yes** | Exact Docker image name and tag (e.g. `"myattack:latest"`). Must match a locally available image. Used directly as `machine[image]=` in `lab.conf`. |
+| `fields` | `object` | No | Configurable parameters rendered as UI controls in the topology editor. Each field is injected as an environment variable into the container. Keys are the variable names (`UPPER_SNAKE_CASE`). |
 | `dockerFlags` | `DockerFlag[]` | No | Extra flags appended to `docker run` when the container is started. |
 
-`fields` and `dockerFlags` are both optional — a manifest with only `dockerFlags` and no `fields` is valid, and vice versa.
+`fields` and `dockerFlags` are both optional.
 
 ---
 
 ## Fields
 
-Each object in the `fields` array defines one configurable parameter.
+`fields` is a **JSON object** where each key is the environment variable name and the value is the field definition.
+
+```json
+"fields": {
+  "MY_VARIABLE": { "type": "...", "value": "..." },
+  "ANOTHER_VAR":  { "type": "...", "value": "..." }
+}
+```
+
+> The key is the variable name directly — there is no separate `key` property inside the field object.
 
 ### Common properties
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `key` | `string` | **Yes** | Environment variable name injected into the container (e.g. `"MY_PARAM"`). Should be `UPPER_SNAKE_CASE`. |
 | `type` | `string` | **Yes** | UI control type. One of: `"textbox"`, `"dropdown"`, `"spinbox"`, `"checkbox"`. |
 | `value` | `string` | No | Default value shown in the UI when the machine is first placed on the topology. |
 
@@ -44,14 +54,12 @@ A free-form text input.
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `key` | `string` | **Yes** | Environment variable name. |
 | `type` | `"textbox"` | **Yes** | |
 | `value` | `string` | No | Default text value. Defaults to `""`. |
 
 **Example:**
 ```json
-{
-  "key": "SERVER_HOST",
+"SERVER_HOST": {
   "type": "textbox",
   "value": "localhost"
 }
@@ -65,15 +73,13 @@ A select input with a fixed set of options.
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `key` | `string` | **Yes** | Environment variable name. |
 | `type` | `"dropdown"` | **Yes** | |
-| `entries` | `string[]` | **Yes** | List of selectable options. Must contain at least one entry. |
-| `value` | `string` | No | Default selected option. Must match one of the `entries` values. Defaults to `""` (no selection). |
+| `entries` | `string[]` | **Yes** | List of selectable options. |
+| `value` | `string` | No | Default selected option. Must match one of the `entries` values. |
 
 **Example:**
 ```json
-{
-  "key": "LOG_LEVEL",
+"LOG_LEVEL": {
   "type": "dropdown",
   "entries": ["debug", "info", "warning", "error"],
   "value": "info"
@@ -88,16 +94,14 @@ A numeric input. Supports integer and floating-point modes.
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `key` | `string` | **Yes** | Environment variable name. |
 | `type` | `"spinbox"` | **Yes** | |
-| `numericKind` | `"integer"` \| `"float"` | No | Number type. Defaults to `"integer"`. Integer mode enforces step = 1. |
-| `precision` | `1` – `6` | No | Number of decimal digits shown. Only used when `numericKind` is `"float"`. Defaults to `2`. |
-| `value` | `string` | No | Default numeric value as a string (e.g. `"42"` or `"3.14"`). Defaults to `"0"`. |
+| `numericKind` | `"integer"` \| `"float"` | No | Number type. Defaults to `"integer"`. |
+| `precision` | `1` – `6` | No | Decimal digits shown. Only used when `numericKind` is `"float"`. Defaults to `2`. |
+| `value` | `string` | No | Default value as string (e.g. `"42"` or `"3.14"`). Defaults to `"0"`. |
 
 **Integer example:**
 ```json
-{
-  "key": "WORKER_COUNT",
+"WORKER_COUNT": {
   "type": "spinbox",
   "numericKind": "integer",
   "value": "4"
@@ -106,8 +110,7 @@ A numeric input. Supports integer and floating-point modes.
 
 **Float example:**
 ```json
-{
-  "key": "THRESHOLD",
+"THRESHOLD": {
   "type": "spinbox",
   "numericKind": "float",
   "precision": 3,
@@ -123,14 +126,12 @@ A boolean toggle rendered as a switch. The environment variable receives the str
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `key` | `string` | **Yes** | Environment variable name. |
 | `type` | `"checkbox"` | **Yes** | |
 | `value` | `"true"` \| `"false"` | No | Default state. Defaults to `"false"`. |
 
 **Example:**
 ```json
-{
-  "key": "ENABLE_DEBUG",
+"ENABLE_DEBUG": {
   "type": "checkbox",
   "value": "false"
 }
@@ -144,20 +145,22 @@ Each object in the `dockerFlags` array appends one flag to `docker run`.
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `flag` | `string` | **Yes** | The flag name, including leading dashes (e.g. `"--device"`, `"--privileged"`). |
-| `value` | `string` | No | The flag value. If non-empty, the flag is rendered as `flag=value`. If empty or omitted, only the flag name is appended. |
+| `flag` | `string` | **Yes** | Flag name including leading dashes (e.g. `"--device"`). |
+| `value` | `string` | No | Flag value. If non-empty, rendered as `flag=value`. If empty, only the flag name is appended. |
 
 **Examples:**
 
 ```json
 { "flag": "--privileged", "value": "" }
 ```
-→ appended as `--privileged`
+→ `--privileged`
 
 ```json
 { "flag": "--device", "value": "/dev/kvm" }
 ```
-→ appended as `--device=/dev/kvm`
+→ `--device=/dev/kvm`
+
+> **Note:** Kathara 3.8 does not support `docker_options` in `lab.conf`. Docker flags defined here are written to `lab.conf` but currently have no effect at runtime.
 
 ---
 
@@ -165,38 +168,33 @@ Each object in the `dockerFlags` array appends one flag to `docker run`.
 
 ```json
 {
-  "name": "My Custom Server",
-  "fields": [
-    {
-      "key": "SERVER_HOST",
+  "image_name": "myserver:latest",
+  "fields": {
+    "SERVER_HOST": {
       "type": "textbox",
       "value": "0.0.0.0"
     },
-    {
-      "key": "SERVER_PORT",
+    "SERVER_PORT": {
       "type": "spinbox",
       "numericKind": "integer",
       "value": "8080"
     },
-    {
-      "key": "SAMPLE_RATE",
+    "SAMPLE_RATE": {
       "type": "spinbox",
       "numericKind": "float",
       "precision": 2,
       "value": "0.10"
     },
-    {
-      "key": "LOG_LEVEL",
+    "LOG_LEVEL": {
       "type": "dropdown",
       "entries": ["debug", "info", "warning", "error"],
       "value": "info"
     },
-    {
-      "key": "ENABLE_TLS",
+    "ENABLE_TLS": {
       "type": "checkbox",
       "value": "false"
     }
-  ],
+  },
   "dockerFlags": [
     { "flag": "--privileged", "value": "" },
     { "flag": "--device", "value": "/dev/net/tun" }
@@ -208,21 +206,27 @@ Each object in the `dockerFlags` array appends one flag to `docker run`.
 
 ## Runtime behaviour
 
-When a custom machine is started, CRI4.0 translates the manifest into Kathara lab configuration:
+When a custom machine or attack is started, CRI4.0 translates the manifest into Kathara `lab.conf`:
 
-- Each field with a non-empty value becomes an `[env]` entry in `lab.conf`:
+- **Image** is set via `[image]`:
+  ```
+  myMachine[image]="myserver:latest"
+  ```
+
+- **Fields** with a non-empty value become `[env]` entries (fields with empty value are skipped):
   ```
   myMachine[env]="SERVER_PORT=8080"
   myMachine[env]="LOG_LEVEL=info"
   ```
-  Fields whose value is empty are skipped.
 
-- Docker flags are joined and written as `[docker_options]`:
+- **Variables** added at runtime in the topology editor also become `[env]` entries.
+
+- **Volumes** added at runtime in the topology editor become `[volume]` entries (source must be a directory; only one volume per machine is supported by Kathara 3.8):
   ```
-  myMachine[docker_options]="--privileged --device=/dev/net/tun"
+  myMachine[volume]="/host/dir|/container/dir"
+  myMachine[volume]="/host/dir|/container/dir|ro"
   ```
 
-- The machine's Docker image is set via `[image]`:
-  ```
-  myMachine[image]="my-custom-image:latest"
-  ```
+- **Environment variables** available inside the container at startup:
+  - `CRI_INTERFACES` — JSON array of `{name, address}` for all network interfaces.
+  - `CRI_TARGETS` — JSON array of `{name, address}` for selected target machines (attacks only).
